@@ -32,7 +32,7 @@ jobs:
       - name: Build fdroid debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleFdroidDebug --stacktrace
+          ./gradlew :app:assembleFdroidDebug --no-daemon --console=plain --stacktrace -Dorg.gradle.java.installations.auto-download=false
 
       - name: List APK outputs
         run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
