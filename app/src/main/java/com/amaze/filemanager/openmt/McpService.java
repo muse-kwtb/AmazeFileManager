@@ -38,11 +38,14 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
-import java.io.BufferedReader;
+import androidx.core.app.ServiceCompat;
+import android.content.pm.ServiceInfo;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -66,6 +69,8 @@ public class McpService extends Service {
   private static final int NOTIFICATION_ID = 8787;
   private static final int MAX_READ_BYTES = 512 * 1024;
   private static final int MAX_SEARCH_RESULTS = 200;
+  private static final int MAX_BODY_BYTES = 1024 * 1024;
+  private static final int MAX_LIST_ENTRIES = 2000;
 
   private ServerSocket serverSocket;
   private Thread serverThread;
@@ -88,7 +93,11 @@ public class McpService extends Service {
 
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
-    startForeground(NOTIFICATION_ID, buildNotification());
+    int fgType =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            : 0;
+    ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), fgType);
     if (!running) {
       running = true;
       serverThread = new Thread(this::serve, "openmt-mcp-server");
@@ -133,38 +142,49 @@ public class McpService extends Service {
       }
     } catch (IOException e) {
       running = false;
+      if (serverSocket == null || serverSocket.isClosed()) {
+        // Port busy or bind failed: don't linger as a zombie foreground service.
+        stopSelf();
+      }
     }
   }
 
   private void handle(Socket client) {
     try (Socket socket = client;
-        BufferedReader reader =
-            new BufferedReader(
-                new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        InputStream in = new BufferedInputStream(socket.getInputStream());
         OutputStream out = socket.getOutputStream()) {
-      String requestLine = reader.readLine();
+      socket.setSoTimeout(15000);
+      String requestLine = readAsciiLine(in);
       if (requestLine == null) return;
       int contentLength = 0;
       String authHeader = "";
       String line;
-      while ((line = reader.readLine()) != null && !line.isEmpty()) {
+      while ((line = readAsciiLine(in)) != null && !line.isEmpty()) {
         String lower = line.toLowerCase(Locale.ROOT);
         if (lower.startsWith("content-length:")) {
-          contentLength = Integer.parseInt(line.substring(15).trim());
+          try {
+            contentLength = Integer.parseInt(line.substring(15).trim());
+          } catch (NumberFormatException e) {
+            contentLength = -1;
+          }
         } else if (lower.startsWith("authorization:")) {
           authHeader = line.substring(14).trim();
         } else if (lower.startsWith("x-mcp-token:")) {
           authHeader = "Bearer " + line.substring(12).trim();
         }
       }
-      char[] bodyChars = new char[Math.max(contentLength, 0)];
+      if (contentLength < 0 || contentLength > MAX_BODY_BYTES) {
+        writeResponse(out, 413, errorJson(null, -32600, "request body too large"));
+        return;
+      }
+      byte[] bodyBytes = new byte[contentLength];
       int read = 0;
       while (read < contentLength) {
-        int n = reader.read(bodyChars, read, contentLength - read);
+        int n = in.read(bodyBytes, read, contentLength - read);
         if (n < 0) break;
         read += n;
       }
-      String body = new String(bodyChars, 0, read);
+      String body = new String(bodyBytes, 0, read, StandardCharsets.UTF_8);
 
       String token = getOrCreateToken(this);
       if (!authHeader.equals("Bearer " + token)) {
@@ -179,6 +199,22 @@ public class McpService extends Service {
     } catch (Exception ignored) {
       // Client disconnected or malformed request; nothing useful to log here.
     }
+  }
+
+  private String readAsciiLine(InputStream in) throws IOException {
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    int b;
+    boolean any = false;
+    while ((b = in.read()) >= 0) {
+      any = true;
+      if (b == '\n') break;
+      if (b != '\r') {
+        buffer.write(b);
+        if (buffer.size() > 8192) throw new IOException("header line too long");
+      }
+    }
+    if (!any) return null;
+    return buffer.toString(StandardCharsets.UTF_8.name());
   }
 
   private void writeResponse(OutputStream out, int status, String json) throws IOException {
@@ -290,7 +326,9 @@ public class McpService extends Service {
     JSONArray result = new JSONArray();
     File[] children = dir.listFiles();
     if (children != null) {
+      int count = 0;
       for (File child : children) {
+        if (++count > MAX_LIST_ENTRIES) break;
         result.put(
             new JSONObject()
                 .put("name", child.getName())

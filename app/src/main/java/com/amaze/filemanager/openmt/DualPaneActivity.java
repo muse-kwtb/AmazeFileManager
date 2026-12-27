@@ -97,6 +97,7 @@ public class DualPaneActivity extends AppCompatActivity {
       lists[i].setOnItemClickListener(
           (parent, view, position, id) -> {
             activePane = pane;
+            if (position >= entries[pane].size()) return;
             File target = entries[pane].get(position);
             if (target.isDirectory()) {
               current[pane] = target;
@@ -112,6 +113,7 @@ public class DualPaneActivity extends AppCompatActivity {
       lists[i].setOnItemLongClickListener(
           (parent, view, position, id) -> {
             activePane = pane;
+            if (position >= entries[pane].size()) return true;
             File target = entries[pane].get(position);
             showCopyDialog(pane, target);
             return true;
@@ -190,6 +192,7 @@ public class DualPaneActivity extends AppCompatActivity {
                           final String message = result;
                           runOnUiThread(
                               () -> {
+                                if (isFinishing() || isDestroyed()) return;
                                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
                                 refresh(other);
                               });
@@ -200,6 +203,14 @@ public class DualPaneActivity extends AppCompatActivity {
   }
 
   private void copyRecursively(File source, File dest) throws IOException {
+    String srcPath = source.getCanonicalPath();
+    String destPath = dest.getCanonicalPath();
+    if (srcPath.equals(destPath)) {
+      throw new IOException("目标与源相同，已取消复制");
+    }
+    if (source.isDirectory() && destPath.startsWith(srcPath + File.separator)) {
+      throw new IOException("不能把目录复制到它自己的子目录里");
+    }
     if (source.isDirectory()) {
       if (!dest.exists() && !dest.mkdirs()) {
         throw new IOException("无法创建目录 " + dest.getAbsolutePath());
