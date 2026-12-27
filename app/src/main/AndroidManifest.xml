@@ -341,6 +341,23 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+            <activity
+            android:name=".openmt.DualPaneActivity"
+            android:exported="false"
+            android:label="@string/openmt_dual_pane"
+            android:theme="@style/appCompatBlack" />
+
+        <activity
+            android:name=".openmt.McpActivity"
+            android:exported="false"
+            android:label="@string/openmt_mcp_service"
+            android:theme="@style/appCompatBlack" />
+
+        <service
+            android:name=".openmt.McpService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
     </application>
 
 </manifest>
