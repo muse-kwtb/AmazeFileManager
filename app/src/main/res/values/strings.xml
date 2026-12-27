@@ -22,7 +22,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MissingTranslation"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="app_name">Amaze File Manager</string>
+    <string name="app_name">OpenMT</string>
     <string name="drawer_open">Open navigation drawer</string>
     <string name="drawer_close">Close navigation drawer</string>
     <string name="icon">icon</string>
@@ -605,7 +605,7 @@
     <string name="channel_name_ftp">Amaze FTP Server</string>
     <string name="channel_description_ftp">Amaze File Manager FTP Server\'s Notifications</string>
 
-    <string name="appbar_name" translatable="false">Amaze</string>
+    <string name="appbar_name" translatable="false">OpenMT</string>
     <string name="processing">Processing&#8230;</string>
     <string name="failed_no_connection">Failed to load files. Please check your connection.</string>
 
@@ -824,7 +824,7 @@ You only need to do this once, until the next time you select a new location for
     <string name="docx_viewer">Amaze Document Viewer</string>
     <string name="share_logs">Share logs</string>
     <string name="share_logs_summary">Share captured logs via email / telegram</string>
-    <string name="open_with_amaze">Open with Amaze</string>
+    <string name="open_with_amaze">Open with OpenMT</string>
     <string name="confirmation">Confirmation</string>
     <string name="open_file_confirmation">Are you sure you want to open following file?\n\nName:\n%s\n\nLocation:\n%s\n\nSize:\n%s\n\nMD5:\n%s\n\nSHA256:\n%s\n\n</string>
     <string name="error_google_play_cannot_update_myself">Per Google Play policy mandates, apps are not allowed to update itself on its own. Please update app from Google Play.</string>
@@ -885,5 +885,7 @@ You only need to do this once, until the next time you select a new location for
     <string name="error_mediastore_query_uri">Error querying content URI of selected media file. Refresh the MediaStore and try again.</string>
     <string name="no_terminal_apps">No Terminal Apps installed</string>
     <string name="no_terminal_apps_message"><![CDATA[<p>No terminal apps can be found on this device.</p><p>Please install one of the following terminal app first to use this feature:<ul><li><a href=\"https://termoneplus.com/\">Termone Plus</a></li><li><a href=\"https://termux.dev\">Termux</a> (You may need <a href=\"https://github.com/termux/termux-tasker#allow-external-apps-property-optional\">additional configuration</a> too)</li><li><a href=\"https://github.com/jackpal/Android-Terminal-Emulator\">Jack Palovich\'s Android Terminal Emulator</a> (no longer in development)</li></ul></p>]]></string>
+    <string name="openmt_dual_pane">OpenMT 双窗口</string>
+    <string name="openmt_mcp_service">OpenMT MCP 服务</string>
 </resources>
 
