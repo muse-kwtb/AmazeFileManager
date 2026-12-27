@@ -63,6 +63,13 @@
         android:title="@string/extract"
         android:visible="false"/>
 
+    <item
+        android:id="@+id/openmt_dual_pane"
+        android:title="@string/openmt_dual_pane"/>
+    <item
+        android:id="@+id/openmt_mcp"
+        android:title="@string/openmt_mcp_service"/>
+
     <!-- orderInCategory=100 to have the element exit always at the end of the list -->
     <item
         android:id="@+id/exit"
