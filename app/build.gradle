@@ -195,7 +195,6 @@ dependencies {
     androidTestImplementation libs.awaitility
 
     //Detect memory leaks
-    debugImplementation libs.leakcanary.android
 
     implementation libs.commons.compress
 
